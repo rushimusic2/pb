@@ -9,17 +9,29 @@ auth_bp = Blueprint("auth", __name__)
 def register():
     data = request.json
 
-    if mongo.db.users.find_one({"email": data["email"]}):
+    email = data.get("email")
+
+    # ✅ Email validation (IMPORTANT)
+    pattern = r'^[^@]+@[^@]+\.[^@]+$'
+    if not re.match(pattern, email):
+        return jsonify({"message": "Invalid email format"}), 400
+
+    # ✅ Check if user exists
+    if mongo.db.users.find_one({"email": email}):
         return jsonify({"message": "User already exists"}), 400
 
+    # ✅ Insert user
     mongo.db.users.insert_one({
-        "name": data["name"],
-        "email": data["email"],
-        "password": generate_password_hash(data["password"]),
-        "role": data["role"]
+        "name": data.get("name"),
+        "email": email,
+        "password": generate_password_hash(data.get("password")),
+        "role": data.get("role")
     })
 
     return jsonify({"message": "Registration successful"}), 201
+
+
+
 
 
 
